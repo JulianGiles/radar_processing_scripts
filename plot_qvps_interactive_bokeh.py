@@ -1122,8 +1122,8 @@ class QVPBokehApp:
             self.btn_prev_date.disabled = True
             self.btn_next_date.disabled = True
 
-        self.inp_min_h = NumericInput(title="Min H:", value=self.min_height, width=75)
-        self.inp_max_h = NumericInput(title="Max H:", value=self.max_height, width=75)
+        self.inp_min_h = NumericInput(title="Min H:", value=self.min_height, mode="float", width=75)
+        self.inp_max_h = NumericInput(title="Max H:", value=self.max_height, mode="float", width=75)
         self.btn_apply_h = Button(label="Apply", button_type="primary", width=75, margin=(20, 2, 0, 2))
         self.btn_apply_h.on_click(self.apply_height_range)
 
@@ -1156,8 +1156,8 @@ class QVPBokehApp:
             st = self.col1_settings[i]
             sel_v = Select(title="Variable:", value=st['var'], options=self.all_vars, width=235)
             sel_c = Select(title="Colormap:", value=st['cmap_name'] if st['cmap_name'] in CMAP_OPTIONS else 'miub2', options=CMAP_OPTIONS, width=235)
-            inp_vmin = NumericInput(title="vmin:", value=st['vmin'], width=110)
-            inp_vmax = NumericInput(title="vmax:", value=st['vmax'], width=110)
+            inp_vmin = NumericInput(title="vmin:", value=st['vmin'], mode="float", width=110)
+            inp_vmax = NumericInput(title="vmax:", value=st['vmax'], mode="float", width=110)
             btn_apply = Button(label="Apply Changes", button_type="success", width=110)
             btn_reset = Button(label="Reset Defaults", width=110)
 
@@ -1616,6 +1616,8 @@ class QVPBokehApp:
             self.sel_date.value = self.dates[idx]
 
     def apply_height_range(self):
+        if self.inp_min_h.value is None or self.inp_max_h.value is None:
+            return
         min_v = float(self.inp_min_h.value)
         max_v = float(self.inp_max_h.value)
         if min_v >= max_v or min_v < 0:
@@ -1634,8 +1636,8 @@ class QVPBokehApp:
         ui = self.panel_ui[panel_idx]
         vname = ui['var'].value
         cmap_name = ui['cmap'].value
-        vmin = float(ui['vmin'].value)
-        vmax = float(ui['vmax'].value)
+        vmin = float(ui['vmin'].value) if ui['vmin'].value is not None else self.col1_settings[panel_idx]['vmin']
+        vmax = float(ui['vmax'].value) if ui['vmax'].value is not None else self.col1_settings[panel_idx]['vmax']
 
         vis = get_var_vis_info(vname, self.current_ds[vname])
         vis['cmap_name'] = cmap_name
@@ -1709,15 +1711,17 @@ class QVPBokehApp:
         for v in self.active_1d_vars:
             st = self.var_styles[v]
             lbl = Div(text=f"<b>{v}</b>", margin=(6, 0, 2, 0))
-            inp_xmin = NumericInput(title="xmin:", value=st['xmin'], width=110)
-            inp_xmax = NumericInput(title="xmax:", value=st['xmax'], width=110)
+            inp_xmin = NumericInput(title="xmin:", value=st['xmin'], mode="float", width=110)
+            inp_xmax = NumericInput(title="xmax:", value=st['xmax'], mode="float", width=110)
             sel_dash = Select(title="Line Style:", value=st['linestyle'], options=LINE_STYLES, width=110)
             sel_col = Select(title="Color:", value=st['color'], options=DEFAULT_PALETTE, width=110)
 
             def make_handler(var_name, xmin_w, xmax_w, dash_w, col_w):
                 def apply_style():
-                    self.var_styles[var_name]['xmin'] = float(xmin_w.value)
-                    self.var_styles[var_name]['xmax'] = float(xmax_w.value)
+                    if xmin_w.value is not None:
+                        self.var_styles[var_name]['xmin'] = float(xmin_w.value)
+                    if xmax_w.value is not None:
+                        self.var_styles[var_name]['xmax'] = float(xmax_w.value)
                     self.var_styles[var_name]['linestyle'] = dash_w.value
                     self.var_styles[var_name]['color'] = col_w.value
                     self._build_column2_plot()

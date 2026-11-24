@@ -1803,7 +1803,7 @@ class PPIBokehApp:
             self.sel_elev.disabled = True
 
         # 4. Max Range & Azimuth controls
-        self.inp_max_r = NumericInput(title="Max Range (km):", value=self.max_range_km, width=140)
+        self.inp_max_r = NumericInput(title="Max Range (km):", value=self.max_range_km, mode="float", width=140)
         self.btn_apply_r = Button(label="Apply", button_type="primary", width=80, margin=(20, 2, 0, 4))
         self.btn_apply_r.on_click(self.apply_max_range)
 
