@@ -109,6 +109,21 @@ DEFAULT_PALETTE = [
     '#008080',  # teal
 ]
 
+PALETTE_OPTIONS = [
+    ('#1f77b4', '🔵 Blue (#1f77b4)'),
+    ('#d62728', '🔴 Red (#d62728)'),
+    ('#2ca02c', '🟢 Green (#2ca02c)'),
+    ('#9467bd', '🟣 Purple (#9467bd)'),
+    ('#ff7f0e', '🟠 Orange (#ff7f0e)'),
+    ('#17becf', '💙 Cyan (#17becf)'),
+    ('#e377c2', '🦩 Pink (#e377c2)'),
+    ('#8c564b', '🟤 Brown (#8c564b)'),
+    ('#bcbd22', '🟡 Olive (#bcbd22)'),
+    ('#333333', '⚫ Dark Gray (#333333)'),
+    ('#000080', '🔷 Navy (#000080)'),
+    ('#008080', '🦚 Teal (#008080)'),
+]
+
 # miub2 (Prabhakar) colors: 14 colors total
 # Index 0: cyan (underflow, < vmin)
 # Index 1-12: 12 discrete intervals between vmin and vmax
@@ -797,6 +812,8 @@ class QVPBokehApp:
 
         self.current_time_idx = 0
         self.active_1d_vars = list(defaults)
+        self.global_1d_xmin = None
+        self.global_1d_xmax = None
         self.var_styles = {}
         for idx, v in enumerate(self.all_vars):
             vis = get_var_vis_info(v, self.current_ds[v])
@@ -1682,7 +1699,12 @@ class QVPBokehApp:
         self.update_column1_panel(panel_idx)
 
     def on_checkbox_change(self, active_indices):
-        self.active_1d_vars = [self.all_vars[idx] for idx in active_indices if idx < len(self.all_vars)]
+        new_active = [self.all_vars[idx] for idx in active_indices if idx < len(self.all_vars)]
+        ordered = [v for v in self.active_1d_vars if v in new_active]
+        for v in new_active:
+            if v not in ordered:
+                ordered.append(v)
+        self.active_1d_vars = ordered
         self._build_column2_plot()
         self._refresh_styles_tab()
 
@@ -1700,21 +1722,71 @@ class QVPBokehApp:
 
     def sync_1d_with_col1(self):
         col1_v = [s['var'] for s in self.col1_settings]
-        active_indices = [self.all_vars.index(v) for v in col1_v if v in self.all_vars]
-        self.chk_1d.active = active_indices
-        self.active_1d_vars = list(col1_v)
-        self._build_column2_plot()
-        self._refresh_styles_tab()
+        seen = []
+        for v in col1_v:
+            if v in self.all_vars and v not in seen:
+                seen.append(v)
+        self.active_1d_vars = seen
+        active_indices = [self.all_vars.index(v) for v in seen]
+        if list(self.chk_1d.active) != active_indices:
+            self.chk_1d.active = active_indices
+        else:
+            self._build_column2_plot()
+            self._refresh_styles_tab()
 
     def _refresh_styles_tab(self):
-        widgets = [Div(text="<b>Active Curve Range & Style:</b>", margin=(4, 0, 4, 0))]
+        widgets = []
+        if self.active_1d_vars:
+            g_xmin_val = self.global_1d_xmin if self.global_1d_xmin is not None else self.var_styles[self.active_1d_vars[0]]['xmin']
+            g_xmax_val = self.global_1d_xmax if self.global_1d_xmax is not None else self.var_styles[self.active_1d_vars[0]]['xmax']
+            inp_g_xmin = NumericInput(title="Global vmin:", value=g_xmin_val, mode="float", width=110)
+            inp_g_xmax = NumericInput(title="Global vmax:", value=g_xmax_val, mode="float", width=110)
+            btn_g_apply = Button(label="Apply to All Curves", button_type="success", width=225)
+
+            def apply_global_range():
+                if inp_g_xmin.value is None or inp_g_xmax.value is None:
+                    return
+                g_min = float(inp_g_xmin.value)
+                g_max = float(inp_g_xmax.value)
+                if g_min >= g_max:
+                    return
+                self.global_1d_xmin = g_min
+                self.global_1d_xmax = g_max
+                for var_name in self.active_1d_vars:
+                    self.var_styles[var_name]['xmin'] = g_min
+                    self.var_styles[var_name]['xmax'] = g_max
+                self._build_column2_plot()
+                self._refresh_styles_tab()
+
+            btn_g_apply.on_click(apply_global_range)
+            widgets.extend([
+                Div(text="<b>Global Range (All Curves):</b>", margin=(4, 0, 2, 0)),
+                row(inp_g_xmin, inp_g_xmax),
+                btn_g_apply,
+                Div(text="<hr style='margin:6px 0;'>")
+            ])
+
+        widgets.append(Div(text="<b>Active Curve Range & Style:</b>", margin=(4, 0, 4, 0)))
         for v in self.active_1d_vars:
             st = self.var_styles[v]
-            lbl = Div(text=f"<b>{v}</b>", margin=(6, 0, 2, 0))
+            lbl = Div(
+                text=f"<b>{v}</b> <span style='display:inline-block; width:14px; height:12px; background:{st['color']}; vertical-align:middle; border:1px solid #666; border-radius:2px; margin-left:4px;'></span>",
+                margin=(6, 0, 2, 0)
+            )
             inp_xmin = NumericInput(title="xmin:", value=st['xmin'], mode="float", width=110)
             inp_xmax = NumericInput(title="xmax:", value=st['xmax'], mode="float", width=110)
             sel_dash = Select(title="Line Style:", value=st['linestyle'], options=LINE_STYLES, width=110)
-            sel_col = Select(title="Color:", value=st['color'], options=DEFAULT_PALETTE, width=110)
+            col_options = list(PALETTE_OPTIONS)
+            if st['color'] not in DEFAULT_PALETTE:
+                col_options.append((st['color'], st['color']))
+            sel_col = Select(title="Color:", value=st['color'], options=col_options, width=110)
+
+            def make_color_preview(label_w, var_name):
+                def on_col_change(attr, old, new):
+                    label_w.text = f"<b>{var_name}</b> <span style='display:inline-block; width:14px; height:12px; background:{new}; vertical-align:middle; border:1px solid #666; border-radius:2px; margin-left:4px;'></span>"
+                return on_col_change
+
+            sel_col.on_change('value', make_color_preview(lbl, v))
 
             def make_handler(var_name, xmin_w, xmax_w, dash_w, col_w):
                 def apply_style():
