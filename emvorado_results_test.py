@@ -1920,6 +1920,194 @@ for sn, savepath in enumerate(savepath_list):
     if auto_plot is False:
         break
 
+#%% CFTDs microphysics Median Profiles (microphysics from ICON-EMVORADO)
+# ALL HYDROMETEOR CLASSES TOGETHER (3 panels: vol_qx, Dm_x, vol_qnx)
+suffix_name = "_iconemvorado" # for saving results
+
+# ML tolerance
+ML_tolerance = 300 # add this many meters around the ML to reduce contamination
+
+# In case the ML top and bottom variables are not available, use this isotherms
+TEMP_ML_top = -1
+TEMP_ML_bottom = 0
+
+# Temp bins and minimum counts per layer (matching CFTDs)
+tb = 1 # degrees C
+mincounts = 30
+
+# If auto_plot is True, then produce and save the plots automatically based on
+# default configurations (only change savepath and ds_to_plot accordingly).
+# If False, then produce the plot as given below (selecting the first option of
+# savepath_list and ds_to_plot_list) and do not save.
+auto_plot = True
+savepath_list = [
+                "/automount/agradar/jgiles/images/CFTDs"+suffix_name+"/by_HMC_stratiform/",
+                "/automount/agradar/jgiles/images/CFTDs"+suffix_name+"/by_HMC_stratiform_QVPbased/",
+                # "/automount/agradar/jgiles/images/CFTDs"+suffix_name+"/by_HMC_stratiform_KDPpos/",
+                # "/automount/agradar/jgiles/images/CFTDs"+suffix_name+"/by_HMC_stratiform_KDPpos_QVPbased/",
+                "/automount/agradar/jgiles/images/CFTDs"+suffix_name+"/by_HMC_stratiform_relaxed/",
+                "/automount/agradar/jgiles/images/CFTDs"+suffix_name+"/by_HMC_stratiform_relaxed_QVPbased/",
+                # "/automount/agradar/jgiles/images/CFTDs"+suffix_name+"/by_HMC_stratiform_relaxed_KDPpos/",
+                # "/automount/agradar/jgiles/images/CFTDs"+suffix_name+"/by_HMC_stratiform_relaxed_KDPpos_QVPbased/",
+                "/automount/agradar/jgiles/images/CFTDs"+suffix_name+"/by_HMC_entropy4km/",
+                "/automount/agradar/jgiles/images/CFTDs"+suffix_name+"/by_HMC_entropy4km_QVPbased/",
+                "/automount/agradar/jgiles/images/CFTDs"+suffix_name+"/by_HMC_stratiform_urML/",
+                "/automount/agradar/jgiles/images/CFTDs"+suffix_name+"/by_HMC_stratiform_urML_QVPbased/",
+                 ]
+
+loc = utils.find_loc(utils.locs, ff[0])
+ds_to_plot_list = [
+                    microphys["stratiform"][loc].copy(),
+                    microphys_qvpbased["stratiform"][loc].copy(),
+                    # retrievals["stratiform"][loc].copy().where(qvps_strat_fil.KDP_ML_corrected>0.01),
+                    # retrievals_qvpbased["stratiform"][loc].copy().where(qvps_strat_fil.KDP>0.01),
+                    microphys["stratiform_relaxed"][loc].copy(),
+                    microphys_qvpbased["stratiform_relaxed"][loc].copy(),
+                    # retrievals["stratiform_relaxed"][loc].copy().where(qvps_strat_relaxed_fil.KDP_ML_corrected>0.01),
+                    # retrievals_qvpbased["stratiform_relaxed"][loc].copy().where(qvps_strat_relaxed_fil.KDP>0.01),
+                    microphys["entropy4km"][loc].copy(),
+                    microphys_qvpbased["entropy4km"][loc].copy(),
+                    microphys["stratiform_urML"][loc].copy(),
+                    microphys_qvpbased["stratiform_urML"][loc].copy(),
+                    ]
+
+# Define list of seasons
+selseaslist = [
+            ("full", [1,2,3,4,5,6,7,8,9,10,11,12]),
+            # ("DJF", [12,1,2]),
+            # ("MAM", [3,4,5]),
+            # ("JJA", [6,7,8]),
+            # ("SON", [9,10,11]),
+           ] # ("nameofseas", [months included])
+
+adjtemp = 0
+
+# top temp limit (only works if auto_plot=False)
+ytlim = -20
+
+# season to plot (only works if auto_plot=False)
+selseas = selseaslist[0]
+selmonths = selseas[1]
+
+# Based on Paul Tol's Vibrant palette (plus #EE3377 Magenta from Vibrant)
+hmc_styles = {
+    "c": {"label": "Cloud water (c)", "color": "#0066A1", "ls": "-"}, # Blue
+    "r": {"label": "Rain (r)",        "color": "#C23010", "ls": "-"}, # Red
+    "i": {"label": "Cloud ice (i)",   "color": "#35C2F7", "ls": "-"}, # Cyan
+    "s": {"label": "Snow (s)",        "color": "#009988", "ls": "-"}, # Teal
+    "g": {"label": "Graupel (g)",     "color": "#EE3377", "ls": "-"}, # Magenta (Paul Tol Vibrant)
+    "h": {"label": "Hail (h)",        "color": "#E37131", "ls": "-"}, # Orange
+}
+
+panel_specs = [
+    {"prefix": "vol_q",  "xlabel": "IWC/LWC [g/m$^{3}$]",  "xmin": 0},
+    {"prefix": "Dm_",    "xlabel": "Dm [mm]",              "xmin": 0},
+    {"prefix": "vol_qn", "xlabel": "Nt [log10(1/L)]",      "xmin": None},
+]
+
+def _compute_temp_median_profile(var_da, temp_da, bins_py, mincounts=30):
+    px_flat = var_da.values.ravel()
+    py_flat = temp_da.values.ravel()
+    valid = np.isfinite(px_flat) & np.isfinite(py_flat)
+    px_flat = px_flat[valid]
+    py_flat = py_flat[valid]
+    med = np.full(len(bins_py) - 1, np.nan)
+    for idx in range(len(bins_py) - 1):
+        in_bin = (py_flat > bins_py[idx]) & (py_flat <= bins_py[idx + 1])
+        if np.count_nonzero(in_bin) >= mincounts:
+            med[idx] = np.median(px_flat[in_bin])
+    return med
+
+savedict = {"custom": [ytlim, selseas[1]]} # placeholder when auto_plot=False
+
+for sn, savepath in enumerate(savepath_list):
+    ds_to_plot = ds_to_plot_list[sn]
+    cond_name = os.path.basename(os.path.normpath(savepath))
+    cond_label = cond_name.replace("by_", "")
+
+    if auto_plot:
+        ytlimlist = [-20, -50]
+        savedict = {}
+        for selseas_item in selseaslist:
+            seas_name, seas_months = selseas_item
+            savedict.update({
+                seas_name+"/"+loc+"_cftdmed_all_"+cond_label+"_microphys.png": [ytlimlist[0], seas_months],
+                seas_name+"/"+loc+"_cftdmed_all_"+cond_label+"_microphys_extended.png": [ytlimlist[1], seas_months],
+            })
+
+    for savename, cfg in savedict.items():
+        ytlim_cur, selmonths_cur = cfg
+
+        ds_sub = ds_to_plot.sel(time=ds_to_plot["time"].dt.month.isin(selmonths_cur))
+        temp_da = (ds_sub["TEMP"] + adjtemp).compute()
+        has_ml = (
+            ("height_ml_new_gia" in ds_sub)
+            and ("height_ml_bottom_new_gia" in ds_sub)
+            and ds_sub.height_ml_new_gia.notnull().all()
+        )
+
+        bins_py = np.arange(ytlim_cur, 16, tb)
+        my = 0.5 * (bins_py[:-1] + bins_py[1:])
+
+        fig, ax = plt.subplots(1, 3, sharey=True, figsize=(15, 5))
+        fig.subplots_adjust(wspace=0.10, top=0.86)
+
+        for nn, spec in enumerate(panel_specs):
+            for hmc, style in hmc_styles.items():
+                var_name = spec["prefix"] + hmc
+                if var_name not in ds_sub:
+                    continue
+
+                if has_ml:
+                    da = ds_sub[var_name].where(
+                        (ds_sub[var_name].z > ds_sub.height_ml_new_gia + ML_tolerance)
+                        | (ds_sub[var_name].z < ds_sub.height_ml_bottom_new_gia - ML_tolerance)
+                    )
+                else:
+                    da = ds_sub[var_name].where(
+                        (ds_sub[var_name].TEMP < TEMP_ML_top)
+                        | (ds_sub[var_name].TEMP > TEMP_ML_bottom)
+                    )
+
+                med = _compute_temp_median_profile(da.compute(), temp_da, bins_py, mincounts=mincounts)
+                ax[nn].plot(
+                    med, my,
+                    color=style["color"], linestyle=style["ls"], linewidth=3,
+                    label=style["label"], zorder=3,
+                )
+
+            ax[nn].axhline(0, color="0.4", linestyle="--", linewidth=1.1, zorder=1)
+            ax[nn].grid(True, which="major", linestyle=":", linewidth=0.8, color="0.75", alpha=0.8)
+            ax[nn].spines["top"].set_visible(False)
+            ax[nn].spines["right"].set_visible(False)
+            ax[nn].set_ylim(15, ytlim_cur)
+            if spec["xmin"] is not None:
+                ax[nn].set_xlim(left=spec["xmin"])
+            ax[nn].set_xlabel(spec["xlabel"], fontsize=14, labelpad=8)
+            ax[nn].tick_params(labelsize=15)
+
+        ax[0].set_ylabel("Temperature [°C]", fontsize=15, color="black")
+
+        handles, labels = ax[0].get_legend_handles_labels()
+        if handles:
+            fig.legend(
+                handles, labels,
+                loc="upper center", bbox_to_anchor=(0.5, 0.98),
+                ncol=len(handles), frameon=True, facecolor="white",
+                edgecolor="0.85", fontsize=12,
+            )
+
+        if auto_plot:
+            savepath_seas = os.path.dirname(savepath + savename)
+            if not os.path.exists(savepath_seas):
+                os.makedirs(savepath_seas)
+            fig.savefig(savepath + savename, bbox_inches="tight", dpi=300)
+            plt.close(fig)
+            print("AUTO PLOT: saved " + savename)
+
+    if auto_plot is False:
+        break
+
 #%% CFTDs retrievals Plot (retrievals from formulas)
 # We assume that everything above ML is frozen and everything below is liquid
 suffix_name = "_iconemvorado" # for saving results
