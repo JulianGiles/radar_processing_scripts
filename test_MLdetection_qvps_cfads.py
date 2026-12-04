@@ -681,7 +681,7 @@ qvps.loc[{"time": "2016-04-27"}]["min_entropy"].plot(x="time", vmin=0.8, cmap="p
 
 
 #%% CFADs Load and compute
-# This part should be run after having the QVPs computed (compute_qvps.py)
+# This part should be run after having the QVPs computed (compute_qvps_new.py)
 
 #### Open QVP files
 path_qvps = "/automount/realpep/upload/jgiles/dwd/qvps/*/*/*/pro/vol5minng01/07/*allmoms*"

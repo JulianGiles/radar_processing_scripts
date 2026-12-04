@@ -56,7 +56,7 @@ print("!!!! Future proofing: maybe adding guard is needed for multiprocessing !!
 
 #%% Load QVPs for stratiform-case CFTDs
 
-# This part should be run after having the QVPs computed (compute_qvps.py)
+# This part should be run after having the QVPs computed (compute_qvps_new.py)
 start_time = time.time()
 print("Loading QVPs...")
 

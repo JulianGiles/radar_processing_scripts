@@ -118,7 +118,7 @@ print("!!!! Future proofing: maybe adding guard is needed for multiprocessing !!
 calculate_retrievals = True # Calculate retrievals based on the QVPs?
 reload_zarr = False # reload directly qvp single-file from zarr archive?
 
-# This part should be run after having the QVPs computed (compute_qvps.py)
+# This part should be run after having the QVPs computed (compute_qvps_new.py)
 start_time = time.time()
 print("Loading QVPs...")
 
