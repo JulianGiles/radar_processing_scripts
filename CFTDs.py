@@ -5554,8 +5554,8 @@ for ff in files:
     extent = wrl.zonalstats.get_bbox(swpx.x.values, swpx.y.values)
     extent
 
-    # apply token
-    os.environ["WRADLIB_EARTHDATA_BEARER_TOKEN"] = "eyJ0eXAiOiJKV1QiLCJvcmlnaW4iOiJFYXJ0aGRhdGEgTG9naW4iLCJzaWciOiJlZGxqd3RwdWJrZXlfb3BzIiwiYWxnIjoiUlMyNTYifQ.eyJ0eXBlIjoiVXNlciIsInVpZCI6ImpnaWxlcyIsImV4cCI6MTY5NzkwMDAyMiwiaWF0IjoxNjkyNzE2MDIyLCJpc3MiOiJFYXJ0aGRhdGEgTG9naW4ifQ.4OhlJ-fTL_ii7EB2Eavyg7fPotk_U6g5ZC9ryS1RFp0cb8KGDl0ptwtifmV7A1__5FbLQlvH3MUKQg_Gq5LKTGi61bn_BBeXzRxx2Z8WJW7uuESQQH61urrbji-xwiIVo65r0tDfT0qYYulbA4X9DPBom2BHMvcvitgnvwRiQFpK8S6h7xoYLqCgHJOtATBc_2Su28qaDfH_SwRLI81iQYDnfLPhL_iWVf3bQxdObl31WD4inrST8IMSg59KMuioRRHdydE7PPsGxHWV5U2PFfRwjS1dqi0ntP_mlXoBpG-Eh-vNdaWi4KSGZA4PYN4AuTV1ijzGEzd8Qvw2aIo6Xg"
+    # Ensure WRADLIB_EARTHDATA_BEARER_TOKEN is set in environment (loaded via utils.py / secrets.env)
+    os.environ.setdefault("WRADLIB_EARTHDATA_BEARER_TOKEN", "")
     # set location of wradlib-data, where wradlib will search for any available data
     os.environ["WRADLIB_DATA"] = "/home/jgiles/wradlib-data-main/"
     # get the tiles
@@ -5649,8 +5649,8 @@ swpx = swpx.pipe(wrl.georef.georeference_dataset,  proj=wgs84)
 extent = wrl.zonalstats.get_bbox(swpx.x.values, swpx.y.values)
 extent
 
-# apply fake token, data is already available
-os.environ["WRADLIB_EARTHDATA_BEARER_TOKEN"] = "eyJ0eXAiOiJKV1QiLCJvcmlnaW4iOiJFYXJ0aGRhdGEgTG9naW4iLCJzaWciOiJlZGxqd3RwdWJrZXlfb3BzIiwiYWxnIjoiUlMyNTYifQ.eyJ0eXBlIjoiVXNlciIsInVpZCI6ImpnaWxlcyIsImV4cCI6MTY5NzkwMDAyMiwiaWF0IjoxNjkyNzE2MDIyLCJpc3MiOiJFYXJ0aGRhdGEgTG9naW4ifQ.4OhlJ-fTL_ii7EB2Eavyg7fPotk_U6g5ZC9ryS1RFp0cb8KGDl0ptwtifmV7A1__5FbLQlvH3MUKQg_Gq5LKTGi61bn_BBeXzRxx2Z8WJW7uuESQQH61urrbji-xwiIVo65r0tDfT0qYYulbA4X9DPBom2BHMvcvitgnvwRiQFpK8S6h7xoYLqCgHJOtATBc_2Su28qaDfH_SwRLI81iQYDnfLPhL_iWVf3bQxdObl31WD4inrST8IMSg59KMuioRRHdydE7PPsGxHWV5U2PFfRwjS1dqi0ntP_mlXoBpG-Eh-vNdaWi4KSGZA4PYN4AuTV1ijzGEzd8Qvw2aIo6Xg"
+# Ensure WRADLIB_EARTHDATA_BEARER_TOKEN is set in environment (data is already available locally)
+os.environ.setdefault("WRADLIB_EARTHDATA_BEARER_TOKEN", "")
 # set location of wradlib-data, where wradlib will search for any available data
 os.environ["WRADLIB_DATA"] = "/home/jgiles/wradlib-data-main/"
 # get the tiles
