@@ -54,7 +54,6 @@ from functools import partial
 
 import utils
 import radarmet
-from classify_precip_typ import classify_precip_typ
 
 # Icechunk helper functions
 from icechunk import Repository, local_filesystem_storage
@@ -3749,49 +3748,6 @@ ds_qvp_new =utils.calc_microphys(ds_qvp, mom=2).compute()
 
 
 #%% OLD CODE FROM HERE
-#%% Classify stratiform/convective precip
-
-# for observed data
-momobs = vol_emvorado_obs[0]["zrobs"].sel({"time":"2017-10-20"}).pipe(wrl.georef.georeference)
-pclass_obs = list()
-for i in range(len(momobs["time"])):
-    print(str(i+1)+"/"+str(len(momobs["time"])))
-    pclass_obs.append( classify_precip_typ(momobs[i].values, momobs[i].x.values/1000, momobs[i].y.values/1000) )
-
-pcobs = xr.ones_like(momobs)
-pcobs[:] = np.array(pclass_obs)
-pcobs.attrs["Unit"] = ""
-pcobs.attrs["units"] = pcobs.attrs["Unit"]
-pcobs.attrs["Description"] = "Observed: stratiform (blue), convective (red)"
-pcobs.attrs["long_name"] = pcobs.attrs["Description"]
-
-# for simulated data
-momsim = vol_emvorado_sim[0]["zrsim"].sel({"time":"2017-10-20"}).pipe(wrl.georef.georeference)
-pclass_sim = list()
-for i in range(len(momsim["time"])):
-    print(str(i+1)+"/"+str(len(momobs["time"])))
-    pclass_sim.append( classify_precip_typ(momsim[i].values, momsim[i].x.values/1000, momsim[i].y.values/1000) )
-
-pcsim = xr.ones_like(momsim)
-pcsim[:] = np.array(pclass_sim)
-pcsim.attrs["Unit"] = ""
-pcsim.attrs["units"] = pcsim.attrs["Unit"]
-pcsim.attrs["Description"] = "Simulated: stratiform (blue), convective (red)"
-pcsim.attrs["long_name"] = pcsim.attrs["Description"]
-
-
-
-# plot
-md = [{'ticks': np.array([0.5,1.5,2.5]),
-        'contours': [0, 5, 10, 15, 20, 25, 30, 35],
-        'cmap': mpl.colors.ListedColormap(["lightskyblue","crimson"]),
-        'name': 'Stratiform (blue), convective (red)',
-        'short': ''}]
-
-plot_timestep_map(pcobs.to_dataset(), 4, varlist=["zrobs"], md=md)
-
-plot_timestep_map(pcsim.to_dataset(), 7, varlist=["zrsim"], md=md)
-
 #%% Load TSMP data
 
 data = dict()
