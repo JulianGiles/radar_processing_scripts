@@ -29,9 +29,6 @@ sys.path.insert(0, '../')
 from radarmet import *
 from read_cband_dwd import *
 
-### Better colormaps
-from colormap_generator import *
-
 #%% Load data from radar sites %%time
 # Load data from Ummendorf, Prötzel und Türkheim (umd, pro, tur)
 

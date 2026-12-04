@@ -378,10 +378,6 @@ ds_qvp_ra = ds_qvp_ra.assign({"min_entropy": min_trst_strati_qvp})
 #%% PLOTS
 
 
-# Better colormaps
-from Scripts.python.radar_processing_scripts import colormap_generator
-
-
 
 timesel = "2017-04-12"
 

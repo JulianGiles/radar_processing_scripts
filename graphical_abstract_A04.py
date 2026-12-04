@@ -39,11 +39,9 @@ except FileNotFoundError:
 try:
     from Scripts.python.radar_processing_scripts import utils
     from Scripts.python.radar_processing_scripts import radarmet
-    # from Scripts.python.radar_processing_scripts import colormap_generator
 except ModuleNotFoundError:
     import utils
     import radarmet
-    # import colormap_generator
 
 
 #%% Europe map with coverage

@@ -34,10 +34,8 @@ except FileNotFoundError:
 
 try:
     from Scripts.python.radar_processing_scripts import utils
-    # from Scripts.python.radar_processing_scripts import colormap_generator
 except ModuleNotFoundError:
     import utils
-    # import colormap_generator
 
 #### Computation
 
